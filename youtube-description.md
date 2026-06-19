@@ -1,10 +1,8 @@
 # YouTube — Basic Restaurant Analytics
 
-## 🎬 Title options (pick one)
+## 🎬 Title
 
-1. Basic Restaurant Analytics — an AI course that teaches, tutors & grades itself
-2. I built an AI Restaurant Analytics course (it even catches AI cheating)
-3. What Makes a Restaurant Really Work — a complete AI-taught starter course
+Basic Restaurant Analytics — AI-Powered Course
 
 ---
 

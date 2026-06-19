@@ -2,11 +2,9 @@
 
 > The canonical, maintained copy of this description lives at the repo root: `youtube-description.md`. This file is kept in sync as the promo artifact's local reference.
 
-## Title options (pick one)
+## Title
 
-- Basic Restaurant Analytics — an AI course that teaches, tutors & grades itself
-- I built an AI Restaurant Analytics course (it even catches AI cheating)
-- What Makes a Restaurant Really Work — a complete AI-taught starter course
+Basic Restaurant Analytics — AI-Powered Course
 
 ## Short description (for the box, ~150 chars)
 
