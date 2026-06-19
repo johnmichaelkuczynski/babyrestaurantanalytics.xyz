@@ -1,22 +1,22 @@
-# YouTube Description — Restaurant & Hospitality Analytics for Children
+# YouTube Description — Basic Restaurant Analytics
 
 > The canonical, maintained copy of this description lives at the repo root: `youtube-description.md`. This file is kept in sync as the promo artifact's local reference.
 
 ## Title options (pick one)
 
-- Restaurant & Hospitality Analytics for Children — an AI course that teaches, tutors & grades itself
+- Basic Restaurant Analytics — an AI course that teaches, tutors & grades itself
 - I built an AI Restaurant Analytics course (it even catches AI cheating)
-- What Makes a Restaurant Really Work — a friendly AI course for curious students & adults
+- What Makes a Restaurant Really Work — a friendly AI starter class for adults
 
 ## Short description (for the box, ~150 chars)
 
-A friendly, one-unit intro to restaurant & hospitality analytics — taught, tutored, drilled, and graded by AI. No math, no coding. For curious students and grown-ups alike.
+A friendly, one-unit starter class in restaurant analytics — taught, tutored, drilled, and graded by AI. No math, no coding. Built for adults new to the subject.
 
 ## Full description
 
 What actually makes a restaurant work?
 
-Meet **Restaurant & Hospitality Analytics for Children** — a friendly, one-unit intro to restaurant and hospitality analytics that teaches, tutors, drills, and grades itself, entirely with AI. No math, no coding, no jargon. Just plain-language lessons about how a restaurant really makes money — covers, average check, menu profit, forecasting, and loyal guests — kept tasteful and age-appropriate from start to finish.
+Meet **Basic Restaurant Analytics** — a friendly, one-unit starter class in restaurant analytics that teaches, tutors, drills, and grades itself, entirely with AI. No math, no coding, no jargon. Just plain-language lessons about how a restaurant really makes money — covers, average check, menu profit, forecasting, and loyal guests — kept tasteful and approachable from start to finish.
 
 In this video you'll see the whole course in action:
 
@@ -42,7 +42,7 @@ One unit, eight topics:
 • 1.7 Reviews, sentiment, and reputation
 • 1.8 From dashboard to decision
 
-Perfect for middle schoolers, curious adults wanting a quick but meaningful intro, instructors exploring AI-taught coursework, and academic-integrity researchers.
+Perfect for adults new to the subject who want a quick but meaningful intro, instructors exploring AI-taught coursework, and academic-integrity researchers.
 
 Start learning — no instructor, no textbook, no math.
 
@@ -53,7 +53,7 @@ Start learning — no instructor, no textbook, no math.
 0:00 What makes a restaurant work
 0:08 What you'll learn
 0:20 The AI tutor, lessons & adaptive practice
-0:35 Restaurant & Hospitality Analytics for Children
+0:35 Basic Restaurant Analytics
 
 ## Tags (comma-separated, for the Tags field)
 

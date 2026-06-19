@@ -1,18 +1,18 @@
-# 🔎 Restaurant & Hospitality Analytics for Children
+# 🔎 Basic Restaurant Analytics
 
-**A Friendly, One-Unit Intro to Restaurant & Hospitality Analytics That Teaches, Tutors, and Proofs Itself — for Curious Students and Adults Alike**
+**A Friendly, One-Unit Starter Class in Restaurant Analytics That Teaches, Tutors, and Proofs Itself — Built for Adults New to the Subject**
 
 ---
 
 ## 🧩 Overview
 
-Restaurant & Hospitality Analytics for Children is a self-paced, single-user web course that delivers a friendly, plain-language introduction to restaurant and hospitality analytics — taught, tutored, drilled, and graded entirely by AI, with built-in academic-integrity enforcement. No math, coding, statistics, or other technical skills required.
+Basic Restaurant Analytics is a self-paced, single-user web course that delivers a friendly, plain-language introduction to restaurant and hospitality analytics — taught, tutored, drilled, and graded entirely by AI, with built-in academic-integrity enforcement. No math, coding, statistics, or other technical skills required.
 
-It turns the everyday human habit of *asking what makes a restaurant really work* into one product: read each lesson at the depth you want, ask a tutor scoped to the exact section you're on, drill questions whose difficulty adapts to you in real time, and submit homework, a unit test, and a final that are AI-graded with feedback and screened for AI-generated answers. The material is kept friendly and age-appropriate — it explains how a restaurant makes money and how owners read the numbers to make better decisions, never technical or jargon-heavy.
+It turns the everyday human habit of *asking what makes a restaurant really work* into one product: read each lesson at the depth you want, ask a tutor scoped to the exact section you're on, drill questions whose difficulty adapts to you in real time, and submit homework, a unit test, and a final that are AI-graded with feedback and screened for AI-generated answers. The material is kept friendly and approachable — it explains how a restaurant makes money and how owners read the numbers to make better decisions, never technical or jargon-heavy.
 
 The curriculum is organized into **one unit and 8 topics**: 1.1 what hospitality analytics is; 1.2 covers, turns, and the bottom line; 1.3 menu engineering: the menu as a profit machine; 1.4 forecasting demand: knowing the crowd; 1.5 pricing and yield: the right amount at the right time; 1.6 guests as data: loyalty, LTV, and coming back; 1.7 reviews, sentiment, and reputation; and 1.8 from dashboard to decision.
 
-Designed for **middle schoolers, curious adults wanting brief but meaningful exposure, instructors evaluating AI-taught coursework, and researchers studying AI academic integrity**, Restaurant & Hospitality Analytics for Children pairs a real curriculum with two layers of AI-authorship detection — surfacing not just *whether* the writing looks AI-generated, but whether the *act of producing it* did.
+Designed for **adults new to the subject who want brief but meaningful exposure, instructors evaluating AI-taught coursework, and researchers studying AI academic integrity**, Basic Restaurant Analytics pairs a real curriculum with two layers of AI-authorship detection — surfacing not just *whether* the writing looks AI-generated, but whether the *act of producing it* did.
 
 ---
 
@@ -50,7 +50,7 @@ Designed for **middle schoolers, curious adults wanting brief but meaningful exp
 
 ## 📊 Designed For
 
-- **Middle Schoolers & Curious Adults:** A complete, plain-language intro to restaurant and hospitality analytics delivered with on-demand tutoring and adaptive practice — no instructor, math, or coding required.
+- **Adults New to the Subject:** A complete, plain-language starter class in restaurant analytics delivered with on-demand tutoring and adaptive practice — no instructor, math, or coding required.
 - **Instructors & Curriculum Designers:** A working reference for what AI-taught, AI-graded, AI-detection-screened coursework actually looks like end-to-end.
 - **Academic-Integrity Researchers:** A live testbed for layered AI-authorship detection that combines text-based classification with behavioral keystroke evidence.
 - **Product & Engineering Teams:** A reference implementation of contract-first full-stack architecture, streaming AI UX, and self-diagnostic operator tooling in a Replit pnpm monorepo.
@@ -59,14 +59,15 @@ Designed for **middle schoolers, curious adults wanting brief but meaningful exp
 
 ## 💡 Core Idea
 
-Restaurant & Hospitality Analytics for Children reframes an AI-taught course as a *closed accountability loop*.
+Basic Restaurant Analytics reframes an AI-taught course as a *closed accountability loop*.
 
 It doesn't just teach the material and grade the homework — it **teaches**, **tutors**, **drills**, **grades**, **detects misuse**, and **proves the whole pipeline still works** with a single click. The result is a self-paced course that students can actually trust to be fair, and that instructors can actually trust to be honest.
 
-**Restaurant & Hospitality Analytics for Children — where the curriculum, the tutor, the grader, and the integrity check all live in one room.**
+**Basic Restaurant Analytics — where the curriculum, the tutor, the grader, and the integrity check all live in one room.**
 
 ---
 
 ## 👤 User preferences
 
 - The user prefers to **convert the existing app in place** (e.g. replacing the prior course content/branding with the new subject) rather than create a standalone clone — keep all functionality and format intact when making content/branding changes.
+- The course is named **"Basic Restaurant Analytics"** — an **adult**, basic/starter class for people new to the subject. **Never** frame it as for children, kids, middle/grade schoolers, "fourth graders", babies, or "grown-ups"; never use "age-appropriate" framing. Audience is adults/beginners.

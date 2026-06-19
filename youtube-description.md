@@ -1,16 +1,16 @@
-# YouTube — Restaurant & Hospitality Analytics for Children
+# YouTube — Basic Restaurant Analytics
 
 ## 🎬 Title options (pick one)
 
-1. Restaurant & Hospitality Analytics for Children — an AI course that teaches, tutors & grades itself
+1. Basic Restaurant Analytics — an AI course that teaches, tutors & grades itself
 2. I built an AI Restaurant Analytics course (it even catches AI cheating)
-3. What Makes a Restaurant Really Work — a friendly AI course for curious students & adults
+3. What Makes a Restaurant Really Work — a friendly AI starter class for adults
 
 ---
 
 ## ✏️ Short description (~150 chars, for the box preview)
 
-A friendly, one-unit intro to restaurant & hospitality analytics — taught, tutored, drilled, and graded by AI. No math, no coding. For curious students and grown-ups alike.
+A friendly, one-unit starter class in restaurant analytics — taught, tutored, drilled, and graded by AI. No math, no coding. Built for adults new to the subject.
 
 ---
 
@@ -18,7 +18,7 @@ A friendly, one-unit intro to restaurant & hospitality analytics — taught, tut
 
 What actually makes a restaurant work?
 
-Meet **Restaurant & Hospitality Analytics for Children** — a friendly, one-unit intro to restaurant and hospitality analytics that teaches, tutors, drills, and grades itself, entirely with AI. No math, no coding, no jargon. Just plain-language lessons about how a restaurant really makes money — covers, average check, menu profit, forecasting, and loyal guests — kept friendly and age-appropriate from start to finish.
+Meet **Basic Restaurant Analytics** — a friendly, one-unit starter class in restaurant analytics that teaches, tutors, drills, and grades itself, entirely with AI. No math, no coding, no jargon. Just plain-language lessons about how a restaurant really makes money — covers, average check, menu profit, forecasting, and loyal guests — kept friendly and approachable from start to finish.
 
 In this video you'll see the whole course in action:
 
@@ -38,7 +38,7 @@ It's a self-paced course students can actually trust to be fair — and instruct
 0:00 What makes a restaurant work
 0:08 What you'll learn
 0:20 The AI tutor, lessons & adaptive practice
-0:35 Restaurant & Hospitality Analytics for Children
+0:35 Basic Restaurant Analytics
 
 🧠 Topics covered
 1.1 What hospitality analytics is
@@ -50,7 +50,7 @@ It's a self-paced course students can actually trust to be fair — and instruct
 1.7 Reviews, sentiment, and reputation
 1.8 From dashboard to decision
 
-Perfect for middle schoolers, curious adults wanting a quick but meaningful intro, instructors exploring AI-taught coursework, and academic-integrity researchers.
+Perfect for adults new to the subject who want a quick but meaningful intro, instructors exploring AI-taught coursework, and academic-integrity researchers.
 
 #HospitalityAnalytics #RestaurantManagement #AIeducation #EdTech #OnlineLearning #DataLiteracy #StudyTok #LearnSomethingNew
 
