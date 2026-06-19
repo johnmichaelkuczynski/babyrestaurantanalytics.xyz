@@ -4,13 +4,13 @@
 
 1. Basic Restaurant Analytics — an AI course that teaches, tutors & grades itself
 2. I built an AI Restaurant Analytics course (it even catches AI cheating)
-3. What Makes a Restaurant Really Work — a friendly AI starter class for adults
+3. What Makes a Restaurant Really Work — a complete AI-taught starter course
 
 ---
 
 ## ✏️ Short description (~150 chars, for the box preview)
 
-A friendly, one-unit starter class in restaurant analytics — taught, tutored, drilled, and graded by AI. No math, no coding. Built for adults new to the subject.
+A complete one-unit course in restaurant analytics: eight topics, three-depth lessons, a section-scoped AI tutor, adaptive practice, and AI-graded work that screens for AI.
 
 ---
 
@@ -18,17 +18,19 @@ A friendly, one-unit starter class in restaurant analytics — taught, tutored, 
 
 What actually makes a restaurant work?
 
-Meet **Basic Restaurant Analytics** — a friendly, one-unit starter class in restaurant analytics that teaches, tutors, drills, and grades itself, entirely with AI. No math, no coding, no jargon. Just plain-language lessons about how a restaurant really makes money — covers, average check, menu profit, forecasting, and loyal guests — kept friendly and approachable from start to finish.
+Meet **Basic Restaurant Analytics** — a complete, self-paced course in restaurant and hospitality analytics that teaches, tutors, drills, and grades itself, entirely with AI. Eight plain-language topics take you from what hospitality analytics is all the way to turning a dashboard into a decision: covers and turns, menu engineering, demand forecasting, pricing and yield, guest loyalty and lifetime value, reviews and sentiment, and more. Built for adults new to the subject who want real exposure, fast.
 
 In this video you'll see the whole course in action:
 
-🔎 Eight plain-language topics — from "what hospitality analytics really is" all the way to "turning a dashboard into a decision"
-📖 Three-depth lessons — read any topic Short, Medium, or Long, same ideas at your pace
-✨ Examples on demand — turn any lesson into a version packed with vivid, real-to-life illustrations for every point
+🔎 Eight topics — a full unit, from "what hospitality analytics really is" to "turning a dashboard into a decision"
+📖 Three-depth lessons — read any topic Short, Medium, or Long; the same ideas, at the depth you want
+✨ Examples on demand — expand any lesson into a version packed with vivid, real-to-life illustrations for every point
 💬 A section-scoped AI tutor that answers questions about the exact paragraph you're reading, streaming in real time
 🎯 Adaptive practice that gets harder when you're on a streak and eases off when you're stuck
-✅ AI-graded homework, a unit test, and a final — each with written feedback
-🛡️ Two-layer AI-cheating detection: a text classifier (GPTZero) PLUS a keystroke-pattern detector that catches AI use even when the words are reworded
+✅ AI-graded homework, a unit test, and a cumulative final — each with written, per-question feedback
+🧭 Ungraded diagnostic reasoning checks at four points in the journey, in multiple formats and lengths
+🛡️ Two-layer AI-authorship detection: a text classifier (GPTZero) PLUS a keystroke-pattern detector that catches AI use even when the words are reworded
+📊 Live analytics and one-click operator self-tests that prove the whole pipeline still works
 
 It's a self-paced course students can actually trust to be fair — and instructors can trust to be honest.
 
@@ -50,7 +52,7 @@ It's a self-paced course students can actually trust to be fair — and instruct
 1.7 Reviews, sentiment, and reputation
 1.8 From dashboard to decision
 
-Perfect for adults new to the subject who want a quick but meaningful intro, instructors exploring AI-taught coursework, and academic-integrity researchers.
+Built for adults new to the subject who want a quick but meaningful intro, instructors exploring AI-taught coursework, and academic-integrity researchers.
 
 #HospitalityAnalytics #RestaurantManagement #AIeducation #EdTech #OnlineLearning #DataLiteracy #StudyTok #LearnSomethingNew
 

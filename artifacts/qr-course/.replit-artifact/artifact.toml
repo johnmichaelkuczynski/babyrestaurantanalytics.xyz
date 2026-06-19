@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Restaurant & Hospitality Analytics for Children"
+title = "Basic Restaurant Analytics"
 version = "1.0.0"
 id = "artifacts/qr-course"
 router = "path"
