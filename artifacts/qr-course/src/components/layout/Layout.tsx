@@ -1,8 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, PenTool, BarChart3, Activity, RotateCcw, Sparkles, LogOut, Scale, GraduationCap, ShieldCheck, Search } from "lucide-react";
+import {
+  LayoutDashboard,
+  PenTool,
+  BarChart3,
+  Activity,
+  RotateCcw,
+  Sparkles,
+  Scale,
+  GraduationCap,
+  ShieldCheck,
+  Search,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSignOut, useCurrentUser } from "@/lib/auth";
+import { UserBadge, SignOutButton } from "@/lib/auth";
 import { useAdminMode } from "@/lib/adminMode";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -30,14 +41,18 @@ export function Sidebar() {
             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center text-primary-foreground">
               <Search className="w-4 h-4" />
             </div>
-            <span className="font-serif font-semibold text-lg tracking-tight">Basic Restaurant Analytics</span>
+            <span className="font-serif font-semibold text-lg tracking-tight">
+              Basic Restaurant Analytics
+            </span>
           </div>
         </Link>
       </div>
 
       <div className="flex-1 py-6 flex flex-col gap-2 px-4">
         {navItems.map((item) => {
-          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+          const isActive =
+            location === item.href ||
+            (item.href !== "/" && location.startsWith(item.href));
           return (
             <Link key={item.href} href={item.href}>
               <div
@@ -67,8 +82,6 @@ function TopBar() {
   const active = location.startsWith("/diagnostics");
   const [adminMode, setAdminMode] = useAdminMode();
   const qc = useQueryClient();
-  const signOut = useSignOut();
-  const user = useCurrentUser();
   const [resetting, setResetting] = useState(false);
   const [expanding, setExpanding] = useState(false);
   const [expandProgress, setExpandProgress] = useState<string | null>(null);
@@ -77,20 +90,17 @@ function TopBar() {
     setExpanding(true);
     setExpandProgress("Loading lectures…");
     try {
-      // Fetch every lecture id so we can rewrite ONE lecture per request.
-      // A single bulk request that rewrites all lectures for both levels takes
-      // many minutes and gets killed by the proxy, so we drive it client-side
-      // with short (~30s) requests and live progress instead.
       const ovRes = await fetch(`${basePath}/api/course/overview`);
       if (!ovRes.ok) throw new Error(`HTTP ${ovRes.status}`);
       const overview = (await ovRes.json()) as {
         weeks: Array<{ lectures: Array<{ id: number }> }>;
       };
       const ids = overview.weeks.flatMap((w) => w.lectures.map((l) => l.id));
-      const jobs = ([...ids.map((id) => ({ id, level: "medium" as const })),
-        ...ids.map((id) => ({ id, level: "long" as const }))]);
+      const jobs = [
+        ...ids.map((id) => ({ id, level: "medium" as const })),
+        ...ids.map((id) => ({ id, level: "long" as const })),
+      ];
       const total = jobs.length;
-
       let done = 0;
       let failed = 0;
       for (const job of jobs) {
@@ -101,10 +111,7 @@ function TopBar() {
             `${basePath}/api/diagnostics/expand-lectures?level=${job.level}&id=${job.id}`,
             { method: "POST" },
           );
-          if (!res.ok) {
-            failed++;
-            continue;
-          }
+          if (!res.ok) { failed++; continue; }
           const data = (await res.json()) as { updated?: number };
           if (!data.updated) failed++;
         } catch {
@@ -172,7 +179,6 @@ function TopBar() {
           Diagnostic
         </button>
       </Link>
-
       <button
         onClick={() => setAdminMode(!adminMode)}
         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
@@ -186,27 +192,9 @@ function TopBar() {
         <ShieldCheck className="w-4 h-4" />
         {adminMode ? "Admin: On" : "Admin: Off"}
       </button>
-
       <div className="mx-1 h-6 w-px bg-border" />
-
-      {user && (
-        <span
-          className="hidden sm:inline text-sm text-muted-foreground max-w-[12rem] truncate"
-          title={user.primaryEmailAddress?.emailAddress ?? undefined}
-          data-testid="text-user-email"
-        >
-          {user.primaryEmailAddress?.emailAddress ?? user.firstName ?? "Account"}
-        </span>
-      )}
-      <button
-        onClick={() => signOut()}
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium border border-border hover:bg-secondary"
-        data-testid="button-sign-out"
-        title="Sign out"
-      >
-        <LogOut className="w-4 h-4" />
-        Sign out
-      </button>
+      <UserBadge className="hidden sm:inline text-sm text-muted-foreground max-w-[12rem] truncate" />
+      <SignOutButton className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium border border-border hover:bg-secondary" />
     </div>
   );
 }

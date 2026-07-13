@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentType } from "react";
-import { useLocation, Redirect } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
+import { Switch, Route, useLocation, Redirect } from "wouter";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
 import {
   ClerkProvider,
   SignIn,
@@ -11,7 +12,26 @@ import {
 } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
+
 import Landing from "@/pages/Landing";
+import Dashboard from "@/pages/Dashboard";
+import Assignments from "@/pages/Assignments";
+import Analytics from "@/pages/Analytics";
+import WeekView from "@/pages/WeekView";
+import LectureView from "@/pages/LectureView";
+import AssignmentRunner from "@/pages/AssignmentRunner";
+import PracticeAssignment from "@/pages/PracticeAssignment";
+import Diagnostics from "@/pages/Diagnostics";
+import TopicPractice from "@/pages/TopicPractice";
+import Reasoning from "@/pages/Reasoning";
+import ReasoningRunner from "@/pages/ReasoningRunner";
+import Grades from "@/pages/Grades";
+import AdminMode from "@/pages/AdminMode";
+import NotFound from "@/pages/not-found";
+
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -26,11 +46,17 @@ if (!clerkPubKey) {
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
+const queryClient = new QueryClient();
+
 function stripBase(path: string): string {
   return basePath && path.startsWith(basePath)
     ? path.slice(basePath.length) || "/"
     : path;
 }
+
+// ---------------------------------------------------------------------------
+// Clerk appearance + localization
+// ---------------------------------------------------------------------------
 
 const clerkAppearance = {
   theme: shadcn,
@@ -92,7 +118,11 @@ const clerkLocalization = {
   },
 };
 
-export function SignInPage() {
+// ---------------------------------------------------------------------------
+// Internal auth primitives
+// ---------------------------------------------------------------------------
+
+function SignInPage() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
       <SignIn
@@ -104,7 +134,7 @@ export function SignInPage() {
   );
 }
 
-export function SignUpPage() {
+function SignUpPage() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
       <SignUp
@@ -116,7 +146,7 @@ export function SignUpPage() {
   );
 }
 
-export function HomeRedirect() {
+function HomeRedirect() {
   return (
     <>
       <Show when="signed-in">
@@ -129,7 +159,7 @@ export function HomeRedirect() {
   );
 }
 
-export function protectedComponent(Component: ComponentType<any>) {
+function protectedComponent(Component: ComponentType<any>) {
   return function Guarded(props: any) {
     return (
       <>
@@ -144,7 +174,7 @@ export function protectedComponent(Component: ComponentType<any>) {
   };
 }
 
-export function ClerkQueryClientCacheInvalidator() {
+function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();
   const qc = useQueryClient();
   const prevUserIdRef = useRef<string | null | undefined>(undefined);
@@ -166,19 +196,90 @@ export function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
-export function useSignOut() {
-  const { signOut } = useClerk();
-  return () => signOut({ redirectUrl: basePath || "/" });
-}
+// ---------------------------------------------------------------------------
+// Exports
+// ---------------------------------------------------------------------------
 
-export function useCurrentUser() {
+/** Signed-in user's email address. Renders nothing when signed out. */
+export function UserBadge({ className }: { className?: string }) {
   const { user } = useUser();
-  return user;
+  if (!user) return null;
+  return (
+    <span
+      className={className}
+      title={user.primaryEmailAddress?.emailAddress ?? undefined}
+      data-testid="text-user-email"
+    >
+      {user.primaryEmailAddress?.emailAddress ?? user.firstName ?? "Account"}
+    </span>
+  );
 }
 
+/** Sign-out button styled to match the top bar. */
+export function SignOutButton({ className }: { className?: string }) {
+  const { signOut } = useClerk();
+  return (
+    <button
+      onClick={() => signOut({ redirectUrl: basePath || "/" })}
+      className={className}
+      data-testid="button-sign-out"
+      title="Sign out"
+    >
+      <LogOut className="w-4 h-4" />
+      Sign out
+    </button>
+  );
+}
+
+/** All route definitions and auth guards. The only place protectedComponent is applied. */
+export function AppRouter() {
+  return (
+    <Switch>
+      <Route path="/" component={HomeRedirect} />
+      <Route path="/sign-in/*?" component={SignInPage} />
+      <Route path="/sign-up/*?" component={SignUpPage} />
+      <Route path="/dashboard" component={protectedComponent(Dashboard)} />
+      <Route path="/assignments" component={protectedComponent(Assignments)} />
+      <Route
+        path="/assignments/:id/practice"
+        component={protectedComponent(PracticeAssignment)}
+      />
+      <Route
+        path="/assignments/:id"
+        component={protectedComponent(AssignmentRunner)}
+      />
+      <Route path="/analytics" component={protectedComponent(Analytics)} />
+      <Route path="/reasoning" component={protectedComponent(Reasoning)} />
+      <Route
+        path="/reasoning/:id"
+        component={protectedComponent(ReasoningRunner)}
+      />
+      <Route path="/grades" component={protectedComponent(Grades)} />
+      <Route path="/admin" component={protectedComponent(AdminMode)} />
+      <Route path="/diagnostics" component={protectedComponent(Diagnostics)} />
+      <Route
+        path="/weeks/:weekNumber"
+        component={protectedComponent(WeekView)}
+      />
+      <Route
+        path="/lectures/:lectureId"
+        component={protectedComponent(LectureView)}
+      />
+      <Route
+        path="/practice/topic/:topicId"
+        component={protectedComponent(TopicPractice)}
+      />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+/**
+ * Full auth + data provider stack. Wrap the app root with this.
+ * Owns: ClerkProvider, QueryClientProvider, cache invalidation on user change.
+ */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [, setLocation] = useLocation();
-
   return (
     <ClerkProvider
       publishableKey={clerkPubKey}
@@ -190,7 +291,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
-      {children}
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        {children}
+      </QueryClientProvider>
     </ClerkProvider>
   );
 }
