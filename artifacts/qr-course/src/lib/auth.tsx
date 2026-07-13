@@ -20,6 +20,7 @@ import Diagnostics from "@/pages/Diagnostics";
 import Reasoning from "@/pages/Reasoning";
 import ReasoningRunner from "@/pages/ReasoningRunner";
 import PracticeAssignment from "@/pages/PracticeAssignment";
+import Admin from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -177,6 +178,12 @@ export function AppRouter() {
       <Route path="/reasoning/:instrumentId/:phase">
         <ProtectedRoute>
           <ReasoningRunner />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/admin">
+        <ProtectedRoute>
+          <Admin />
         </ProtectedRoute>
       </Route>
 

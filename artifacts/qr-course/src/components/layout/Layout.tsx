@@ -13,14 +13,18 @@ import {
   Search,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserBadge, SignOutButton } from "@/lib/auth";
+import { UserBadge, SignOutButton, useAuth } from "@/lib/auth";
 import { useAdminMode } from "@/lib/adminMode";
+
+const ADMIN_EMAIL = "johnmichaelkuczynski@gmail.com";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function Sidebar() {
   const [location] = useLocation();
   const [adminMode] = useAdminMode();
+  const { user } = useAuth();
+  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -28,8 +32,8 @@ export function Sidebar() {
     { href: "/reasoning", label: "Assessments", icon: Scale },
     { href: "/grades", label: "Grades", icon: GraduationCap },
     { href: "/analytics", label: "Analytics", icon: BarChart3 },
-    ...(adminMode
-      ? [{ href: "/admin", label: "Administrator", icon: ShieldCheck }]
+    ...(isAdmin
+      ? [{ href: "/admin", label: "Administrative", icon: ShieldCheck }]
       : []),
   ];
 
