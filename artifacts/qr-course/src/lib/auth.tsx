@@ -1,300 +1,319 @@
-import { useEffect, useRef, type ComponentType } from "react";
-import { Switch, Route, useLocation, Redirect } from "wouter";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
-import {
-  ClerkProvider,
-  SignIn,
-  SignUp,
-  Show,
-  useClerk,
-  useUser,
-} from "@clerk/react";
-import { publishableKeyFromHost } from "@clerk/react/internal";
-import { shadcn } from "@clerk/themes";
-
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
-import Assignments from "@/pages/Assignments";
-import Analytics from "@/pages/Analytics";
 import WeekView from "@/pages/WeekView";
 import LectureView from "@/pages/LectureView";
-import AssignmentRunner from "@/pages/AssignmentRunner";
-import PracticeAssignment from "@/pages/PracticeAssignment";
-import Diagnostics from "@/pages/Diagnostics";
 import TopicPractice from "@/pages/TopicPractice";
+import Assignments from "@/pages/Assignments";
+import AssignmentRunner from "@/pages/AssignmentRunner";
+import Analytics from "@/pages/Analytics";
+import Grades from "@/pages/Grades";
+import Diagnostics from "@/pages/Diagnostics";
 import Reasoning from "@/pages/Reasoning";
 import ReasoningRunner from "@/pages/ReasoningRunner";
-import Grades from "@/pages/Grades";
-import AdminMode from "@/pages/AdminMode";
+import PracticeAssignment from "@/pages/PracticeAssignment";
 import NotFound from "@/pages/not-found";
 
-// ---------------------------------------------------------------------------
-// Config
-// ---------------------------------------------------------------------------
-
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-
-if (!clerkPubKey) {
-  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY in .env file");
-}
-
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-const queryClient = new QueryClient();
-
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || "/"
-    : path;
-}
-
-// ---------------------------------------------------------------------------
-// Clerk appearance + localization
-// ---------------------------------------------------------------------------
-
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: "clerk",
-  options: {
-    logoPlacement: "inside" as const,
-    logoLinkUrl: basePath || "/",
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 60_000 },
   },
-  variables: {
-    colorPrimary: "hsl(222, 47%, 20%)",
-    colorForeground: "hsl(222, 47%, 11%)",
-    colorMutedForeground: "hsl(215, 16%, 47%)",
-    colorDanger: "hsl(0, 84%, 60%)",
-    colorBackground: "hsl(0, 0%, 100%)",
-    colorInput: "hsl(0, 0%, 100%)",
-    colorInputForeground: "hsl(222, 47%, 11%)",
-    colorNeutral: "hsl(214, 32%, 88%)",
-    fontFamily: "'Inter', sans-serif",
-    borderRadius: "0.375rem",
-  },
-  elements: {
-    rootBox: "w-full flex justify-center",
-    cardBox:
-      "bg-card border border-border shadow-sm rounded-2xl w-[440px] max-w-full overflow-hidden",
-    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "text-foreground font-serif",
-    headerSubtitle: "text-muted-foreground",
-    socialButtonsBlockButton: "border border-border hover:bg-secondary",
-    socialButtonsBlockButtonText: "text-foreground font-medium",
-    dividerText: "text-muted-foreground",
-    dividerLine: "bg-border",
-    formFieldLabel: "text-foreground font-medium",
-    formFieldInput: "bg-background text-foreground border border-input",
-    formButtonPrimary:
-      "bg-primary text-primary-foreground hover:bg-primary/90 normal-case",
-    footerActionText: "text-muted-foreground",
-    footerActionLink: "text-primary hover:text-primary/80",
-    identityPreviewEditButton: "text-primary",
-    logoBox: "justify-center",
-    logoImage: "h-10",
-  },
-};
+});
 
-const clerkLocalization = {
-  signIn: {
-    start: {
-      title: "Welcome back",
-      subtitle: "Sign in to continue your Basic Restaurant Analytics course",
-    },
-  },
-  signUp: {
-    start: {
-      title: "Create your account",
-      subtitle:
-        "Start your restaurant analytics journey with Basic Restaurant Analytics",
-    },
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Internal auth primitives
-// ---------------------------------------------------------------------------
-
-function SignInPage() {
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
-      <SignIn
-        routing="path"
-        path={`${basePath}/sign-in`}
-        signUpUrl={`${basePath}/sign-up`}
-      />
-    </div>
-  );
+interface AuthUser {
+  id: number;
+  username: string;
+  email?: string | null;
+  displayName?: string | null;
 }
 
-function SignUpPage() {
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
-      <SignUp
-        routing="path"
-        path={`${basePath}/sign-up`}
-        signInUrl={`${basePath}/sign-in`}
-      />
-    </div>
-  );
+interface AuthState {
+  user: AuthUser | null;
+  isLoading: boolean;
+  refetch: () => void;
 }
 
-function HomeRedirect() {
-  return (
-    <>
-      <Show when="signed-in">
-        <Redirect to="/dashboard" />
-      </Show>
-      <Show when="signed-out">
-        <Landing />
-      </Show>
-    </>
-  );
+const AuthContext = createContext<AuthState>({
+  user: null,
+  isLoading: true,
+  refetch: () => {},
+});
+
+export function useAuth() {
+  return useContext(AuthContext);
 }
 
-function protectedComponent(Component: ComponentType<any>) {
-  return function Guarded(props: any) {
-    return (
-      <>
-        <Show when="signed-in">
-          <Component {...props} />
-        </Show>
-        <Show when="signed-out">
-          <Redirect to="/" />
-        </Show>
-      </>
-    );
-  };
-}
+function AuthContextProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-function ClerkQueryClientCacheInvalidator() {
-  const { addListener } = useClerk();
-  const qc = useQueryClient();
-  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  const fetchUser = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/user", { credentials: "include" });
+      const data = await res.json();
+      setUser(data.authenticated ? data.user : null);
+    } catch {
+      setUser(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const unsubscribe = addListener(({ user }) => {
-      const userId = user?.id ?? null;
-      if (
-        prevUserIdRef.current !== undefined &&
-        prevUserIdRef.current !== userId
-      ) {
-        qc.clear();
-      }
-      prevUserIdRef.current = userId;
-    });
-    return unsubscribe;
-  }, [addListener, qc]);
+    fetchUser();
+  }, [fetchUser]);
 
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// Exports
-// ---------------------------------------------------------------------------
-
-/** Signed-in user's email address. Renders nothing when signed out. */
-export function UserBadge({ className }: { className?: string }) {
-  const { user } = useUser();
-  if (!user) return null;
   return (
-    <span
-      className={className}
-      title={user.primaryEmailAddress?.emailAddress ?? undefined}
-      data-testid="text-user-email"
-    >
-      {user.primaryEmailAddress?.emailAddress ?? user.firstName ?? "Account"}
-    </span>
+    <AuthContext.Provider value={{ user, isLoading, refetch: fetchUser }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 
-/** Sign-out button styled to match the top bar. */
-export function SignOutButton({ className }: { className?: string }) {
-  const { signOut } = useClerk();
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      onClick={() => signOut({ redirectUrl: basePath || "/" })}
-      className={className}
-      data-testid="button-sign-out"
-      title="Sign out"
-    >
-      <LogOut className="w-4 h-4" />
-      Sign out
-    </button>
+    <QueryClientProvider client={queryClient}>
+      <AuthContextProvider>{children}</AuthContextProvider>
+    </QueryClientProvider>
   );
 }
 
-/** All route definitions and auth guards. The only place protectedComponent is applied. */
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="min-h-[100dvh] flex items-center justify-center text-muted-foreground text-sm">
+        Loading…
+      </div>
+    );
+  }
+  if (!user) {
+    return <Redirect to="/sign-in" />;
+  }
+  return <>{children}</>;
+}
+
 export function AppRouter() {
   return (
     <Switch>
-      <Route path="/" component={HomeRedirect} />
-      <Route path="/sign-in/*?" component={SignInPage} />
-      <Route path="/sign-up/*?" component={SignUpPage} />
-      <Route path="/dashboard" component={protectedComponent(Dashboard)} />
-      <Route path="/assignments" component={protectedComponent(Assignments)} />
-      <Route
-        path="/assignments/:id/practice"
-        component={protectedComponent(PracticeAssignment)}
-      />
-      <Route
-        path="/assignments/:id"
-        component={protectedComponent(AssignmentRunner)}
-      />
-      <Route path="/analytics" component={protectedComponent(Analytics)} />
-      <Route path="/reasoning" component={protectedComponent(Reasoning)} />
-      <Route
-        path="/reasoning/:id"
-        component={protectedComponent(ReasoningRunner)}
-      />
-      <Route path="/grades" component={protectedComponent(Grades)} />
-      <Route path="/admin" component={protectedComponent(AdminMode)} />
-      <Route path="/diagnostics" component={protectedComponent(Diagnostics)} />
-      <Route
-        path="/weeks/:weekNumber"
-        component={protectedComponent(WeekView)}
-      />
-      <Route
-        path="/lectures/:lectureId"
-        component={protectedComponent(LectureView)}
-      />
-      <Route
-        path="/practice/topic/:topicId"
-        component={protectedComponent(TopicPractice)}
-      />
+      <Route path="/" component={Landing} />
+      <Route path="/sign-in" component={SignInPage} />
+      <Route path="/sign-up" component={SignInPage} />
+
+      <Route path="/dashboard">
+        <ProtectedRoute>
+          <Dashboard />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/week/:weekNumber">
+        <ProtectedRoute>
+          <WeekView />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/lecture/:topicSlug/:lectureId">
+        <ProtectedRoute>
+          <LectureView />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/practice/:topicSlug">
+        <ProtectedRoute>
+          <TopicPractice />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/assignments">
+        <ProtectedRoute>
+          <Assignments />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/assignments/:assignmentId">
+        <ProtectedRoute>
+          <AssignmentRunner />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/practice-assignments/:assignmentId">
+        <ProtectedRoute>
+          <PracticeAssignment />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/analytics">
+        <ProtectedRoute>
+          <Analytics />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/grades">
+        <ProtectedRoute>
+          <Grades />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/diagnostics">
+        <ProtectedRoute>
+          <Diagnostics />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/reasoning">
+        <ProtectedRoute>
+          <Reasoning />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/reasoning/:instrumentId/:phase">
+        <ProtectedRoute>
+          <ReasoningRunner />
+        </ProtectedRoute>
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-/**
- * Full auth + data provider stack. Wrap the app root with this.
- * Owns: ClerkProvider, QueryClientProvider, cache invalidation on user change.
- */
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [, setLocation] = useLocation();
+export function SignInPage() {
+  const { user, isLoading } = useAuth();
+  const [, navigate] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      navigate("/dashboard");
+    }
+  }, [user, isLoading, navigate]);
+
+  const handleGoogleSignIn = () => {
+    window.location.href = "/api/auth/google";
+  };
+
   return (
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      localization={clerkLocalization}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col items-center justify-center px-4">
+      <div className="w-full max-w-sm flex flex-col items-center gap-8">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-primary-foreground">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-6 h-6"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </div>
+          <h1 className="text-2xl font-serif font-bold tracking-tight">
+            Basic Restaurant Analytics
+          </h1>
+          <p className="text-sm text-muted-foreground max-w-xs">
+            Sign in with your Google account to access the course.
+          </p>
+        </div>
+
+        <div className="w-full">
+          <button
+            onClick={handleGoogleSignIn}
+            className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg border border-border bg-card hover:bg-secondary transition-colors text-sm font-medium shadow-sm"
+          >
+            <GoogleIcon />
+            Continue with Google
+          </button>
+        </div>
+
+        <p className="text-xs text-muted-foreground text-center">
+          Your account is created automatically on first sign-in.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function SignOutButton({ className }: { className?: string }) {
+  const { refetch } = useAuth();
+  const [, navigate] = useLocation();
+  const [isPending, setIsPending] = useState(false);
+
+  const handleSignOut = async () => {
+    setIsPending(true);
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+      await refetch();
+      navigate("/");
+    } catch {
+      // ignore
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleSignOut}
+      disabled={isPending}
+      className={
+        className ||
+        "px-3 py-1.5 rounded-md text-xs font-medium border border-border hover:bg-secondary transition-colors disabled:opacity-50"
+      }
     >
-      <QueryClientProvider client={queryClient}>
-        <ClerkQueryClientCacheInvalidator />
-        {children}
-      </QueryClientProvider>
-    </ClerkProvider>
+      {isPending ? "Signing out…" : "Sign out"}
+    </button>
+  );
+}
+
+export function UserBadge({ className }: { className?: string }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading || !user) return null;
+  const label = user.displayName || user.email || user.username;
+  return (
+    <span
+      className={className ?? "text-xs text-muted-foreground truncate max-w-[160px]"}
+      title={label ?? undefined}
+    >
+      {label}
+    </span>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" fillRule="evenodd">
+        <path
+          d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z"
+          fill="#4285F4"
+        />
+        <path
+          d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z"
+          fill="#34A853"
+        />
+        <path
+          d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z"
+          fill="#FBBC05"
+        />
+        <path
+          d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z"
+          fill="#EA4335"
+        />
+      </g>
+    </svg>
   );
 }

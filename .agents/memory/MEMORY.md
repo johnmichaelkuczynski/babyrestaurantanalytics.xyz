@@ -11,3 +11,4 @@
 - [Subject conversion blind spots](subject-conversion-blindspots.md) — when rebranding the course subject, video artifacts also hide subject copy in index.html OG/Twitter meta + a per-artifact YOUTUBE_DESCRIPTION.md, not just scene .tsx files.
 - [OpenAPI adjacent-op edits](openapi-adjacent-op-edits.md) — inserting an op before another can orphan its response `content` block & flip a generated client return type; include the full responses block in old_string and verify generated Promise<…> after codegen.
 - [Course rename to Basic Restaurant Analytics](course-rename-basic.md) — adult starter class, never child/kid/grade-school framing; brand is frontend strings + route titles, seeded titles need direct UPDATE not version bump.
+- [Google OAuth auth architecture](google-oauth-auth.md) — Clerk fully removed; Passport + express-session + Google OAuth on api-server; session-based context in qr-course/src/lib/auth.tsx.
