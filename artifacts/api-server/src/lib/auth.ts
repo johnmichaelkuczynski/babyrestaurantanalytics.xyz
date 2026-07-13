@@ -56,7 +56,6 @@ export function setupAuth(app: Express) {
   const pgStore = new PgSession({
     pool,
     tableName: "user_sessions",
-    createTableIfMissing: true,
     errorLog: console.error.bind(console, "Session store error:"),
   });
 
