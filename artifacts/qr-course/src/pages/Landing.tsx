@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "wouter";
 import {
   BarChart3,
   BookOpen,
@@ -7,6 +9,7 @@ import {
   ShieldCheck,
   Search,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 
 const features = [
   {
@@ -53,6 +56,15 @@ const topics = [
 ];
 
 export default function Landing() {
+  const { user, isLoading } = useAuth();
+  const [, navigate] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      navigate("/dashboard");
+    }
+  }, [user, isLoading, navigate]);
+
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col">
       <header className="flex items-center justify-between px-6 py-4 border-b border-border">
