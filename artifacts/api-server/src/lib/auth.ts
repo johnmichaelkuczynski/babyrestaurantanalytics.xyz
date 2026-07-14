@@ -109,7 +109,7 @@ export function setupAuth(app: Express) {
   });
 
   if (googleEnabled) {
-    const CALLBACK_PATH = "/auth/google/callback";
+    const CALLBACK_PATH = "/api/auth/google/callback";
 
     const getCallbackURL = () => {
       if (process.env.NODE_ENV === "production") {
