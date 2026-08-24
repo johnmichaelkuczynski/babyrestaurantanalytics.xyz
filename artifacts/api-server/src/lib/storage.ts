@@ -64,8 +64,8 @@ export const storage = {
     return rows[0];
   },
 
-  async recordVisit(userId: number, email: string | null): Promise<void> {
-    await db.insert(userVisitsTable).values({ userId, email });
+  async recordAnonymousVisit(): Promise<void> {
+    await db.insert(userVisitsTable).values({ userId: null, email: null });
   },
 
   async getVisits(limit: number): Promise<typeof userVisitsTable.$inferSelect[]> {

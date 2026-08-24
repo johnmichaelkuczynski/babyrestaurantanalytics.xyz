@@ -8,10 +8,6 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
-import { useAuth } from "@/lib/auth";
-import { Redirect } from "wouter";
-
-const ADMIN_EMAIL = "johnmichaelkuczynski@gmail.com";
 
 interface AdminData {
   stats: {
@@ -81,8 +77,6 @@ function MiniChart({ data }: { data: { label: string; count: number }[] }) {
 }
 
 export default function Admin() {
-  const { user, isLoading: authLoading } = useAuth();
-
   const { data, isLoading, error } = useQuery<AdminData>({
     queryKey: ["/api/admin/visits"],
     queryFn: () =>
@@ -90,21 +84,15 @@ export default function Admin() {
         if (!r.ok) throw new Error(`${r.status}`);
         return r.json();
       }),
-    enabled: !!user && user.email?.toLowerCase() === ADMIN_EMAIL,
     staleTime: 60_000,
   });
-
-  if (authLoading) return null;
-  if (!user || user.email?.toLowerCase() !== ADMIN_EMAIL) {
-    return <Redirect to="/dashboard" />;
-  }
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-10">
       <div>
         <h1 className="text-2xl font-serif font-bold">Administrative</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Google login activity — visible only to you.
+          Visitor activity from this open course.
         </p>
       </div>
 
@@ -118,7 +106,7 @@ export default function Admin() {
       {data && (
         <>
           <section>
-            <h2 className="text-base font-semibold mb-4">Login counts</h2>
+            <h2 className="text-base font-semibold mb-4">Visitor counts</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               {statCards.map(({ key, label }) => (
                 <div
@@ -135,7 +123,7 @@ export default function Admin() {
           </section>
 
           <section className="space-y-8">
-            <h2 className="text-base font-semibold">Login graphs</h2>
+            <h2 className="text-base font-semibold">Visitor graphs</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {periods.map(({ key, label }) => (
                 <div
@@ -151,13 +139,13 @@ export default function Admin() {
 
           <section>
             <h2 className="text-base font-semibold mb-4">
-              Login log ({data.visits.length} entries)
+              Visitor log ({data.visits.length} entries)
             </h2>
             <div className="rounded-lg border border-border overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="bg-secondary text-secondary-foreground">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium">Gmail</th>
+                    <th className="text-left px-4 py-3 font-medium">Visitor</th>
                     <th className="text-left px-4 py-3 font-medium">When</th>
                   </tr>
                 </thead>
@@ -168,7 +156,7 @@ export default function Admin() {
                         colSpan={2}
                         className="px-4 py-6 text-center text-muted-foreground"
                       >
-                        No logins recorded yet.
+                        No visitors recorded yet.
                       </td>
                     </tr>
                   )}

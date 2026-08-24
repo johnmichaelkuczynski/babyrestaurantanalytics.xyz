@@ -3,7 +3,6 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import path from "node:path";
 import fs from "node:fs";
-import { setupAuth } from "./lib/auth";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -30,8 +29,6 @@ app.use(
 );
 
 app.use(cors({ credentials: true, origin: true }));
-
-setupAuth(app);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-import { useLocation } from "wouter";
 import {
   BarChart3,
   BookOpen,
@@ -9,7 +7,6 @@ import {
   ShieldCheck,
   Search,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth";
 
 const features = [
   {
@@ -56,15 +53,6 @@ const topics = [
 ];
 
 export default function Landing() {
-  const { user, isLoading } = useAuth();
-  const [, navigate] = useLocation();
-
-  useEffect(() => {
-    if (!isLoading && user) {
-      navigate("/dashboard");
-    }
-  }, [user, isLoading, navigate]);
-
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col">
       <header className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -76,16 +64,12 @@ export default function Landing() {
             Basic Restaurant Analytics
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <a href="/api/auth/google">
-            <button
-              className="px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-              data-testid="button-sign-in"
-            >
-              Sign in with Google
-            </button>
-          </a>
-        </div>
+        <a
+          href="/dashboard"
+          className="px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+        >
+          Open the course
+        </a>
       </header>
 
       <main className="flex-1">
@@ -103,13 +87,12 @@ export default function Landing() {
             Built for adults who are new to the subject.
           </p>
           <div className="flex items-center justify-center gap-3">
-            <a href="/api/auth/google">
-              <button
-                className="px-6 py-3 rounded-md text-base font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                data-testid="button-cta-start"
-              >
-                Sign in with Google to start
-              </button>
+            <a
+              href="/dashboard"
+              className="px-6 py-3 rounded-md text-base font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              data-testid="button-cta-start"
+            >
+              Start the course
             </a>
           </div>
         </section>
