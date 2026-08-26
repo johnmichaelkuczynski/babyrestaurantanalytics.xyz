@@ -7,6 +7,11 @@ import {
   ShieldCheck,
   Search,
 } from "lucide-react";
+import {
+  CONTACT_EMAIL,
+  ZHI_LOGO_URL,
+  ZHI_WEBSITE_URL,
+} from "@/lib/zhi-brand";
 
 const features = [
   {
@@ -139,9 +144,35 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-border px-6 py-6 text-center text-sm text-muted-foreground">
-        Basic Restaurant Analytics — where the curriculum, the tutor, the grader, and the
-        integrity check all live in one room.
+      <footer className="border-t border-border px-6 py-6 text-sm text-muted-foreground">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 sm:flex-row">
+          <span className="text-center sm:text-left">
+            Basic Restaurant Analytics — where the curriculum, the tutor, the
+            grader, and the integrity check all live in one room.
+          </span>
+          <div className="flex shrink-0 items-center gap-4">
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Contact Us
+            </a>
+            <a
+              href={ZHI_WEBSITE_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Visit ZHI Systems"
+              title="ZHI Systems"
+              className="rounded-md ring-offset-background transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <img
+                src={ZHI_LOGO_URL}
+                alt="ZHI Systems"
+                className="h-8 w-8 rounded-md"
+              />
+            </a>
+          </div>
+        </div>
       </footer>
     </div>
   );

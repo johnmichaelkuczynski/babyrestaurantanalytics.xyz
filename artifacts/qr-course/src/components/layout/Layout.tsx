@@ -14,6 +14,11 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminMode } from "@/lib/adminMode";
+import {
+  CONTACT_EMAIL,
+  ZHI_LOGO_URL,
+  ZHI_WEBSITE_URL,
+} from "@/lib/zhi-brand";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -67,8 +72,32 @@ export function Sidebar() {
         })}
       </div>
 
-      <div className="p-4 border-t border-border text-xs text-muted-foreground text-center">
-        Basic Restaurant Analytics
+      <div className="p-4 border-t border-border text-xs text-muted-foreground">
+        <div className="flex items-center justify-center gap-3">
+          <a
+            href={ZHI_WEBSITE_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Visit ZHI Systems"
+            title="ZHI Systems"
+            className="shrink-0 rounded-md ring-offset-sidebar transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2"
+          >
+            <img
+              src={ZHI_LOGO_URL}
+              alt="ZHI Systems"
+              className="h-7 w-7 rounded-md"
+            />
+          </a>
+          <div className="flex flex-col items-start gap-0.5">
+            <span>Basic Restaurant Analytics</span>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="font-medium text-sidebar-foreground underline-offset-4 hover:underline"
+            >
+              Contact Us
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
