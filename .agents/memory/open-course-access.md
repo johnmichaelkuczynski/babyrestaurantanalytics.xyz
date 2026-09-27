@@ -1,10 +1,10 @@
 ---
-name: Open course access model
-description: The course intentionally has no login system while retaining every database-backed feature and visitor analytics.
+name: Public landing and saved course access
+description: The landing and course information are public, but taking the course requires direct Google sign-in so work belongs to each learner.
 ---
 
-The course must remain fully usable without authentication, accounts, route guards, sessions, or identity checks. Administrative analytics, diagnostics, coursework, grading, practice, tutor, and all other pages are available to every visitor.
+Keep the landing page, course overview copy, and contact information public. A visitor must sign in directly with Google before entering the learning experience or saving progress. There is no paywall. Learners' work must be isolated by their verified Google identity; never treat a frontend route guard or local admin-mode flag as protection for saved work.
 
-**Why:** The user explicitly removed the temporary Google login system and requires that login removal never reduce, gate, or alter any other functionality.
+**Why:** The user reversed the earlier no-login decision specifically to remember each person's coursework, while explicitly rejecting a site-wide login wall or payment gate.
 
-**How to apply:** Do not add access checks as part of unrelated work. Visitor analytics should record anonymous browser sessions in the existing visits data while retaining historical identity-bearing rows. A future login system should be added only when explicitly requested.
+**How to apply:** Keep the public landing and anonymous visitor recording independent of sign-in. Enforce identity and ownership on the server for all course state, including resets and lecture edits. Preserve legacy anonymous/historical visit rows and unclaimed old work rather than assigning it to a new user.

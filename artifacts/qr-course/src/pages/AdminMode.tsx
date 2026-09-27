@@ -9,10 +9,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { useAdminMode } from "@/lib/adminMode";
+import { useCurrentUser } from "@/lib/auth";
 
 type Source = "problem" | "custom";
 
 export default function AdminMode() {
+  const { data: user } = useCurrentUser();
   const [adminMode, setAdminMode] = useAdminMode();
 
   const [source, setSource] = useState<Source>("problem");
@@ -34,6 +36,7 @@ export default function AdminMode() {
       : customPrompt.trim().length > 0 && customAnswer.trim().length > 0;
 
   const handleRun = () => {
+    if (!user?.isAdmin) return;
     const data =
       source === "problem"
         ? { problemId }
@@ -45,6 +48,19 @@ export default function AdminMode() {
       },
     );
   };
+
+  if (!user?.isAdmin) {
+    return (
+      <Layout>
+        <div className="p-8 max-w-3xl mx-auto w-full flex flex-col gap-4">
+          <h1 className="text-3xl font-serif font-bold text-primary">Grader Lab</h1>
+          <p className="text-muted-foreground">
+            The Grader Lab is available to course administrators only.
+          </p>
+        </div>
+      </Layout>
+    );
+  }
 
   if (!adminMode) {
     return (

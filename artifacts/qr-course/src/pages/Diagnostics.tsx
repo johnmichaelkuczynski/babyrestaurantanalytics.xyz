@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { CheckCircle2, XCircle, Loader2, PlayCircle, Activity, ShieldCheck } from "lucide-react";
+import { useCurrentUser } from "@/lib/auth";
 
 type Step = {
   name: string;
@@ -73,6 +74,7 @@ function ResultCard({ title, result }: { title: string; result: RunResult | null
 }
 
 export default function Diagnostics() {
+  const { data: user } = useCurrentUser();
   const [sysBusy, setSysBusy] = useState(false);
   const [synthBusy, setSynthBusy] = useState(false);
   const [qcBusy, setQcBusy] = useState(false);
@@ -118,6 +120,7 @@ export default function Diagnostics() {
   }
 
   async function runQualityControl() {
+    if (!user?.isAdmin) return;
     setQcBusy(true);
     setQcError(null);
     setQcResult(null);
@@ -216,14 +219,18 @@ export default function Diagnostics() {
                 graded against it. Each review is an LLM call, so this can take a minute.
               </p>
             </div>
-            <button
-              onClick={runQualityControl}
-              disabled={qcBusy}
-              className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground font-medium disabled:opacity-60"
-            >
-              {qcBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
-              {qcBusy ? "Running…" : "Run quality control"}
-            </button>
+            {user?.isAdmin ? (
+              <button
+                onClick={runQualityControl}
+                disabled={qcBusy}
+                className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground font-medium disabled:opacity-60"
+              >
+                {qcBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
+                {qcBusy ? "Running…" : "Run quality control"}
+              </button>
+            ) : (
+              <span className="shrink-0 text-sm text-muted-foreground">Available to administrators</span>
+            )}
           </div>
           {qcError && (
             <div className="text-sm text-red-700 font-mono">{qcError}</div>

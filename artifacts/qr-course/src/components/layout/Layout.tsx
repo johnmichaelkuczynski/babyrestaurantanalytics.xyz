@@ -13,7 +13,8 @@ import {
   Search,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminMode } from "@/lib/adminMode";
+import { setAdminMode, useAdminMode } from "@/lib/adminMode";
+import { useCurrentUser } from "@/lib/auth";
 import {
   CONTACT_EMAIL,
   ZHI_LOGO_URL,
@@ -108,11 +109,36 @@ function TopBar() {
   const active = location.startsWith("/diagnostics");
   const [adminMode, setAdminMode] = useAdminMode();
   const qc = useQueryClient();
+  const { data: user } = useCurrentUser();
   const [resetting, setResetting] = useState(false);
   const [expanding, setExpanding] = useState(false);
   const [expandProgress, setExpandProgress] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      if (response.status !== 204) {
+        throw new Error(`Sign-out failed (HTTP ${response.status}).`);
+      }
+      setAdminMode(false);
+      qc.clear();
+      setLocation("/");
+    } catch (error) {
+      setSignOutError((error as Error).message);
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   async function handleExpandLectures() {
+    if (!user?.isAdmin) return;
     setExpanding(true);
     setExpandProgress("Loading lectures…");
     try {
@@ -172,16 +198,18 @@ function TopBar() {
 
   return (
     <div className="sticky top-0 z-10 flex items-center justify-end gap-2 px-6 py-3 border-b border-border bg-background/80 backdrop-blur">
-      <button
-        onClick={handleExpandLectures}
-        disabled={expanding}
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium border border-border hover:bg-secondary disabled:opacity-50"
-        data-testid="button-expand-lectures"
-        title="Rewrite every lecture with worked examples after each point"
-      >
-        <Sparkles className={`w-4 h-4 ${expanding ? "animate-pulse" : ""}`} />
-        {expanding ? (expandProgress ?? "Rewriting…") : "Generate medium + long lectures"}
-      </button>
+      {user?.isAdmin && (
+        <button
+          onClick={handleExpandLectures}
+          disabled={expanding}
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium border border-border hover:bg-secondary disabled:opacity-50"
+          data-testid="button-expand-lectures"
+          title="Rewrite every lecture with worked examples after each point"
+        >
+          <Sparkles className={`w-4 h-4 ${expanding ? "animate-pulse" : ""}`} />
+          {expanding ? (expandProgress ?? "Rewriting…") : "Generate medium + long lectures"}
+        </button>
+      )}
       <button
         onClick={handleReset}
         disabled={resetting}
@@ -205,19 +233,44 @@ function TopBar() {
           Diagnostic
         </button>
       </Link>
-      <button
-        onClick={() => setAdminMode(!adminMode)}
-        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-          adminMode
-            ? "bg-chart-4 text-white"
-            : "border border-border hover:bg-secondary"
-        }`}
-        data-testid="button-admin-toggle"
-        title="Administrator mode disables AI detection, enables pasting, and unlocks the Grader Lab"
-      >
-        <ShieldCheck className="w-4 h-4" />
-        {adminMode ? "Admin: On" : "Admin: Off"}
-      </button>
+      {user?.isAdmin && (
+        <button
+          onClick={() => setAdminMode(!adminMode)}
+          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            adminMode
+              ? "bg-chart-4 text-white"
+              : "border border-border hover:bg-secondary"
+          }`}
+          data-testid="button-admin-toggle"
+          title="Administrator mode disables AI detection, enables pasting, and unlocks the Grader Lab"
+        >
+          <ShieldCheck className="w-4 h-4" />
+          {adminMode ? "Admin: On" : "Admin: Off"}
+        </button>
+      )}
+      {user && (
+        <div className="ml-2 flex items-center gap-2 border-l border-border pl-3">
+          <span
+            className="max-w-40 truncate text-xs text-muted-foreground"
+            title={user.email ?? user.displayName ?? "Signed in"}
+          >
+            {user.displayName ?? user.email ?? "Signed in"}
+          </span>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
+          >
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
+          {signOutError && (
+            <span role="alert" className="text-xs text-destructive">
+              {signOutError}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

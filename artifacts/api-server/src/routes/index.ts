@@ -11,10 +11,14 @@ import diagnosticsRouter from "./diagnostics";
 import reasoningRouter from "./reasoning";
 import adminRouter from "./admin";
 import visitsRouter from "./visits";
+import { requireLearner } from "../lib/auth";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+// Anonymous visits stay public. All other course routes need a saved learner identity.
+router.use(visitsRouter);
+router.use(requireLearner);
 router.use(courseRouter);
 router.use(assignmentsRouter);
 router.use(practiceRouter);
@@ -25,6 +29,5 @@ router.use(analyticsRouter);
 router.use(diagnosticsRouter);
 router.use(reasoningRouter);
 router.use(adminRouter);
-router.use(visitsRouter);
 
 export default router;

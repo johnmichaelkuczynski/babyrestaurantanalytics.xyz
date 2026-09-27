@@ -114,6 +114,7 @@ async function insertAttemptItems(
 }
 
 router.get("/reasoning/assessments", async (_req, res) => {
+  const userId = res.locals.userId as number;
   const assessments = await db
     .select()
     .from(diagnosticAssessmentsTable)
@@ -132,7 +133,12 @@ router.get("/reasoning/assessments", async (_req, res) => {
       const attempts = await db
         .select()
         .from(diagnosticAttemptsTable)
-        .where(eq(diagnosticAttemptsTable.assessmentId, a.id))
+        .where(
+          and(
+            eq(diagnosticAttemptsTable.assessmentId, a.id),
+            eq(diagnosticAttemptsTable.userId, userId),
+          ),
+        )
         .orderBy(asc(diagnosticAttemptsTable.id));
       const submitted = attempts.find((x) => x.status === "submitted");
       const inProgress = attempts.find((x) => x.status === "in_progress");
@@ -159,6 +165,7 @@ router.get("/reasoning/assessments", async (_req, res) => {
 });
 
 router.get("/reasoning/assessments/:assessmentId", async (req, res): Promise<void> => {
+  const userId = res.locals.userId as number;
   const id = parseIdParam(req.params.assessmentId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
@@ -177,7 +184,12 @@ router.get("/reasoning/assessments/:assessmentId", async (req, res): Promise<voi
   const attempts = await db
     .select()
     .from(diagnosticAttemptsTable)
-    .where(eq(diagnosticAttemptsTable.assessmentId, id));
+    .where(
+      and(
+        eq(diagnosticAttemptsTable.assessmentId, id),
+        eq(diagnosticAttemptsTable.userId, userId),
+      ),
+    );
   const status: "not_started" | "in_progress" | "passed" = attempts.some(
     (x) => x.status === "submitted",
   )
@@ -201,6 +213,7 @@ router.get("/reasoning/assessments/:assessmentId", async (req, res): Promise<voi
 });
 
 router.post("/reasoning/assessments/:assessmentId/start", async (req, res): Promise<void> => {
+  const userId = res.locals.userId as number;
   const id = parseIdParam(req.params.assessmentId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
@@ -230,7 +243,12 @@ router.post("/reasoning/assessments/:assessmentId/start", async (req, res): Prom
   const existing = await db
     .select()
     .from(diagnosticAttemptsTable)
-    .where(eq(diagnosticAttemptsTable.assessmentId, id))
+    .where(
+      and(
+        eq(diagnosticAttemptsTable.assessmentId, id),
+        eq(diagnosticAttemptsTable.userId, userId),
+      ),
+    )
     .orderBy(asc(diagnosticAttemptsTable.id));
   if (retake) {
     const unfinished = existing.filter((x) => x.status === "in_progress");
@@ -240,7 +258,12 @@ router.post("/reasoning/assessments/:assessmentId/start", async (req, res): Prom
         .where(eq(diagnosticItemsTable.attemptId, att.id));
       await db
         .delete(diagnosticAttemptsTable)
-        .where(eq(diagnosticAttemptsTable.id, att.id));
+        .where(
+          and(
+            eq(diagnosticAttemptsTable.id, att.id),
+            eq(diagnosticAttemptsTable.userId, userId),
+          ),
+        );
     }
   }
   const reusable = retake
@@ -281,7 +304,7 @@ router.post("/reasoning/assessments/:assessmentId/start", async (req, res): Prom
 
   const [created] = await db
     .insert(diagnosticAttemptsTable)
-    .values({ assessmentId: id, status: "in_progress" })
+    .values({ assessmentId: id, userId, status: "in_progress" })
     .returning();
   if (!created) {
     res.status(500).json({ error: "failed to create" });
@@ -316,6 +339,7 @@ router.post("/reasoning/assessments/:assessmentId/start", async (req, res): Prom
 });
 
 router.post("/reasoning/assessments/:assessmentId/submit", async (req, res): Promise<void> => {
+  const userId = res.locals.userId as number;
   const id = parseIdParam(req.params.assessmentId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
@@ -349,7 +373,12 @@ router.post("/reasoning/assessments/:assessmentId/submit", async (req, res): Pro
   const attempts = await db
     .select()
     .from(diagnosticAttemptsTable)
-    .where(eq(diagnosticAttemptsTable.assessmentId, id))
+    .where(
+      and(
+        eq(diagnosticAttemptsTable.assessmentId, id),
+        eq(diagnosticAttemptsTable.userId, userId),
+      ),
+    )
     .orderBy(desc(diagnosticAttemptsTable.id));
   const target =
     attempts.find((x) => x.status === "in_progress") ?? attempts[0];
@@ -387,12 +416,18 @@ router.post("/reasoning/assessments/:assessmentId/submit", async (req, res): Pro
         scoreSummary: summary,
         submittedAt: new Date(),
       })
-      .where(eq(diagnosticAttemptsTable.id, target.id));
+      .where(
+        and(
+          eq(diagnosticAttemptsTable.id, target.id),
+          eq(diagnosticAttemptsTable.userId, userId),
+        ),
+      );
   } else {
     const [created] = await db
       .insert(diagnosticAttemptsTable)
       .values({
         assessmentId: id,
+        userId,
         status: "submitted",
         passed,
         feedback,
@@ -443,6 +478,7 @@ router.post("/reasoning/assessments/:assessmentId/submit", async (req, res): Pro
 });
 
 router.get("/reasoning/grades", async (_req, res) => {
+  const userId = res.locals.userId as number;
   // ---- Coursework (100%) ----
   const assignments = await db
     .select()
@@ -453,7 +489,12 @@ router.get("/reasoning/grades", async (_req, res) => {
       const attempts = await db
         .select()
         .from(attemptsTable)
-        .where(eq(attemptsTable.assignmentId, a.id));
+        .where(
+          and(
+            eq(attemptsTable.assignmentId, a.id),
+            eq(attemptsTable.userId, userId),
+          ),
+        );
       const submitted = attempts.filter((x) => x.status === "submitted");
       const inProgress = attempts.some((x) => x.status === "in_progress");
       const best = submitted.reduce(
@@ -501,7 +542,12 @@ router.get("/reasoning/grades", async (_req, res) => {
     const attempts = await db
       .select()
       .from(diagnosticAttemptsTable)
-      .where(eq(diagnosticAttemptsTable.assessmentId, a.id));
+      .where(
+        and(
+          eq(diagnosticAttemptsTable.assessmentId, a.id),
+          eq(diagnosticAttemptsTable.userId, userId),
+        ),
+      );
     const passed = attempts.some((x) => x.status === "submitted" && x.passed);
     const inProgress = attempts.some((x) => x.status === "in_progress");
     const key = `${a.instrument}:${a.phase}`;

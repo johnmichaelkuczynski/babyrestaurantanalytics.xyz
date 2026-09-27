@@ -18,6 +18,7 @@ import {
 } from "@workspace/api-zod";
 import { gradeAnswer } from "../lib/grading";
 import { detect } from "../lib/detection";
+import { isCourseAdmin } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -27,6 +28,7 @@ function parseIdParam(raw: unknown): number {
 }
 
 router.get("/assignments", async (_req, res) => {
+  const userId = res.locals.userId;
   const rows = await db
     .select()
     .from(assignmentsTable)
@@ -40,7 +42,7 @@ router.get("/assignments", async (_req, res) => {
       const attempts = await db
         .select()
         .from(attemptsTable)
-        .where(eq(attemptsTable.assignmentId, a.id))
+        .where(and(eq(attemptsTable.assignmentId, a.id), eq(attemptsTable.userId, userId)))
         .orderBy(asc(attemptsTable.id));
       const submitted = attempts.filter((x) => x.status === "submitted");
       const inProgress = attempts.find((x) => x.status === "in_progress");
@@ -109,11 +111,11 @@ router.get("/assignments/:assignmentId", async (req, res): Promise<void> => {
   );
 });
 
-async function loadAttempt(attemptId: number) {
+async function loadAttempt(attemptId: number, userId: number) {
   const [attempt] = await db
     .select()
     .from(attemptsTable)
-    .where(eq(attemptsTable.id, attemptId));
+    .where(and(eq(attemptsTable.id, attemptId), eq(attemptsTable.userId, userId)));
   if (!attempt) return null;
   const answers = await db
     .select()
@@ -136,6 +138,7 @@ async function loadAttempt(attemptId: number) {
 }
 
 router.post("/assignments/:assignmentId/start", async (req, res): Promise<void> => {
+  const userId = res.locals.userId;
   const id = parseIdParam(req.params.assignmentId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
@@ -151,9 +154,15 @@ router.post("/assignments/:assignmentId/start", async (req, res): Promise<void> 
   const [existing] = await db
     .select()
     .from(attemptsTable)
-    .where(and(eq(attemptsTable.assignmentId, id), eq(attemptsTable.status, "in_progress")));
+    .where(
+      and(
+        eq(attemptsTable.assignmentId, id),
+        eq(attemptsTable.status, "in_progress"),
+        eq(attemptsTable.userId, userId),
+      ),
+    );
   if (existing) {
-    const state = await loadAttempt(existing.id);
+    const state = await loadAttempt(existing.id, userId);
     res.json(StartAssignmentAttemptResponse.parse(state));
     return;
   }
@@ -164,23 +173,24 @@ router.post("/assignments/:assignmentId/start", async (req, res): Promise<void> 
       : null;
   const [created] = await db
     .insert(attemptsTable)
-    .values({ assignmentId: id, status: "in_progress", deadlineAt })
+    .values({ assignmentId: id, userId, status: "in_progress", deadlineAt })
     .returning();
   if (!created) {
     res.status(500).json({ error: "failed to create" });
     return;
   }
-  const state = await loadAttempt(created.id);
+  const state = await loadAttempt(created.id, userId);
   res.json(StartAssignmentAttemptResponse.parse(state));
 });
 
 router.get("/assignments/attempts/:attemptId", async (req, res): Promise<void> => {
+  const userId = res.locals.userId;
   const id = parseIdParam(req.params.attemptId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
     return;
   }
-  const state = await loadAttempt(id);
+  const state = await loadAttempt(id, userId);
   if (!state) {
     res.status(404).json({ error: "attempt not found" });
     return;
@@ -189,6 +199,7 @@ router.get("/assignments/attempts/:attemptId", async (req, res): Promise<void> =
 });
 
 router.put("/assignments/attempts/:attemptId/answer", async (req, res): Promise<void> => {
+  const userId = res.locals.userId;
   const id = parseIdParam(req.params.attemptId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
@@ -204,7 +215,7 @@ router.put("/assignments/attempts/:attemptId/answer", async (req, res): Promise<
   const [attempt] = await db
     .select()
     .from(attemptsTable)
-    .where(eq(attemptsTable.id, id));
+    .where(and(eq(attemptsTable.id, id), eq(attemptsTable.userId, userId)));
   if (!attempt) {
     res.status(404).json({ error: "attempt not found" });
     return;
@@ -215,6 +226,20 @@ router.put("/assignments/attempts/:attemptId/answer", async (req, res): Promise<
   }
   if (attempt.deadlineAt && new Date() > attempt.deadlineAt) {
     res.status(403).json({ error: "time limit exceeded" });
+    return;
+  }
+
+  const [problem] = await db
+    .select({ id: problemsTable.id })
+    .from(problemsTable)
+    .where(
+      and(
+        eq(problemsTable.id, problemId),
+        eq(problemsTable.assignmentId, attempt.assignmentId),
+      ),
+    );
+  if (!problem) {
+    res.status(404).json({ error: "problem not found in this assignment" });
     return;
   }
 
@@ -236,7 +261,15 @@ router.put("/assignments/attempts/:attemptId/answer", async (req, res): Promise<
     updatedAt: new Date(),
   };
   if (existing) {
-    await db.update(answersTable).set(values).where(eq(answersTable.id, existing.id));
+    await db
+      .update(answersTable)
+      .set(values)
+      .where(
+        and(
+          eq(answersTable.id, existing.id),
+          eq(answersTable.attemptId, id),
+        ),
+      );
   } else {
     await db.insert(answersTable).values(values);
   }
@@ -244,17 +277,19 @@ router.put("/assignments/attempts/:attemptId/answer", async (req, res): Promise<
 });
 
 router.post("/assignments/attempts/:attemptId/submit", async (req, res): Promise<void> => {
+  const userId = res.locals.userId;
   const id = parseIdParam(req.params.attemptId);
   if (!Number.isFinite(id)) {
     res.status(400).json({ error: "invalid id" });
     return;
   }
   const skipDetection =
+    isCourseAdmin(req.user) &&
     (req.body as { skipDetection?: boolean } | undefined)?.skipDetection === true;
   const [attempt] = await db
     .select()
     .from(attemptsTable)
-    .where(eq(attemptsTable.id, id));
+    .where(and(eq(attemptsTable.id, id), eq(attemptsTable.userId, userId)));
   if (!attempt) {
     res.status(404).json({ error: "attempt not found" });
     return;
@@ -310,12 +345,22 @@ router.post("/assignments/attempts/:attemptId/submit", async (req, res): Promise
           diachronicFlagged: det.diachronicFlagged,
           detectionRationale: det.rationale,
         })
-        .where(eq(answersTable.id, a.id));
+        .where(
+          and(
+            eq(answersTable.id, a.id),
+            eq(answersTable.attemptId, id),
+          ),
+        );
     } else if (a) {
       await db
         .update(answersTable)
         .set({ correct: graded.correct })
-        .where(eq(answersTable.id, a.id));
+        .where(
+          and(
+            eq(answersTable.id, a.id),
+            eq(answersTable.attemptId, id),
+          ),
+        );
     }
   }
 
@@ -328,7 +373,7 @@ router.post("/assignments/attempts/:attemptId/submit", async (req, res): Promise
       submittedAt: new Date(),
       scorePercent: percent,
     })
-    .where(eq(attemptsTable.id, id));
+    .where(and(eq(attemptsTable.id, id), eq(attemptsTable.userId, userId)));
 
   res.json(
     SubmitAttemptResponse.parse({

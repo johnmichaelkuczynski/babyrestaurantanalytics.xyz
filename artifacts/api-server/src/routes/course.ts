@@ -1,11 +1,12 @@
 import { Router, type IRouter } from "express";
-import { eq, asc, sql } from "drizzle-orm";
+import { eq, asc, sql, and } from "drizzle-orm";
 import {
   db,
   topicsTable,
   lecturesTable,
   assignmentsTable,
   attemptsTable,
+  userLectureVariantsTable,
 } from "@workspace/db";
 import {
   GetCourseOverviewResponse,
@@ -27,7 +28,7 @@ const WEEK_TITLES: Record<number, { title: string; summary: string }> = {
   },
 };
 
-async function buildWeek(weekNumber: number) {
+async function buildWeek(weekNumber: number, userId: number) {
   const lectures = await db
     .select({
       id: lecturesTable.id,
@@ -53,7 +54,12 @@ async function buildWeek(weekNumber: number) {
       const attempts = await db
         .select()
         .from(attemptsTable)
-        .where(eq(attemptsTable.assignmentId, a.id))
+        .where(
+          and(
+            eq(attemptsTable.assignmentId, a.id),
+            eq(attemptsTable.userId, userId),
+          ),
+        )
         .orderBy(asc(attemptsTable.id));
       const submitted = attempts.filter((x) => x.status === "submitted");
       const inProgress = attempts.find((x) => x.status === "in_progress");
@@ -98,14 +104,15 @@ async function buildWeek(weekNumber: number) {
 }
 
 router.get("/course/overview", async (_req, res) => {
-  const weeks = await Promise.all([1].map(buildWeek));
+  const userId = res.locals.userId as number;
+  const weeks = await Promise.all([1].map((week) => buildWeek(week, userId)));
   const assignmentsTotal = weeks.reduce((s, w) => s + w.assignments.length, 0);
   const assignmentsCompleted = weeks.reduce(
     (s, w) => s + w.assignments.filter((a) => a.status === "submitted").length,
     0,
   );
   const practiceCountRow = await db.execute(
-    sql`select count(*)::int as n from practice_attempts`,
+    sql`select count(*)::int as n from practice_attempts pa inner join practice_sessions ps on ps.id = pa.session_id where ps.user_id = ${userId}`,
   );
   const practiceCount =
     (practiceCountRow.rows[0] as { n?: number } | undefined)?.n ?? 0;
@@ -128,7 +135,7 @@ router.get("/course/weeks/:weekNumber", async (req, res): Promise<void> => {
     res.status(400).json({ error: "invalid weekNumber" });
     return;
   }
-  const week = await buildWeek(weekNumber);
+  const week = await buildWeek(weekNumber, res.locals.userId as number);
   res.json(GetWeekResponse.parse(week));
 });
 
@@ -149,7 +156,25 @@ router.get("/course/lectures/:lectureId", async (req, res): Promise<void> => {
     res.status(404).json({ error: "lecture not found" });
     return;
   }
-  res.json(GetLectureResponse.parse(lecture));
+  const [variant] = await db
+    .select()
+    .from(userLectureVariantsTable)
+    .where(
+      and(
+        eq(userLectureVariantsTable.userId, res.locals.userId as number),
+        eq(userLectureVariantsTable.lectureId, lectureId),
+      ),
+    );
+  res.json(
+    GetLectureResponse.parse({
+      ...lecture,
+      bodyCustom: variant?.bodyCustom ?? null,
+      customInstruction: variant?.customInstruction ?? null,
+      bodyShortExamples: variant?.bodyShortExamples ?? null,
+      bodyMediumExamples: variant?.bodyMediumExamples ?? null,
+      bodyLongExamples: variant?.bodyLongExamples ?? null,
+    }),
+  );
 });
 
 function parseLectureId(req: { params: { lectureId?: string | string[] } }): number | null {
@@ -180,6 +205,7 @@ router.post(
     }
     const instruction = parsed.data.instruction.trim();
     const baseLevel = parsed.data.baseLevel ?? "short";
+    const userId = res.locals.userId as number;
 
     const [lecture] = await db
       .select()
@@ -189,6 +215,15 @@ router.post(
       res.status(404).json({ error: "lecture not found" });
       return;
     }
+    const [variant] = await db
+      .select()
+      .from(userLectureVariantsTable)
+      .where(
+        and(
+          eq(userLectureVariantsTable.userId, userId),
+          eq(userLectureVariantsTable.lectureId, lectureId),
+        ),
+      );
 
     // Pick the version to rewrite from. Fall back to the short body whenever the
     // requested base hasn't been generated yet.
@@ -198,7 +233,7 @@ router.post(
         : baseLevel === "medium"
           ? lecture.bodyMedium
           : baseLevel === "custom"
-            ? lecture.bodyCustom
+            ? variant?.bodyCustom
             : lecture.body;
     const sourceBody = (base && base.trim().length > 0 ? base : lecture.body).trim();
 
@@ -235,11 +270,28 @@ router.post(
     }
 
     const [updated] = await db
-      .update(lecturesTable)
-      .set({ bodyCustom: rewritten, customInstruction: instruction })
-      .where(eq(lecturesTable.id, lectureId))
+      .insert(userLectureVariantsTable)
+      .values({
+        userId,
+        lectureId,
+        bodyCustom: rewritten,
+        customInstruction: instruction,
+      })
+      .onConflictDoUpdate({
+        target: [userLectureVariantsTable.userId, userLectureVariantsTable.lectureId],
+        set: { bodyCustom: rewritten, customInstruction: instruction },
+      })
       .returning();
-    res.json(GetLectureResponse.parse(updated));
+    res.json(
+      GetLectureResponse.parse({
+        ...lecture,
+        bodyCustom: updated.bodyCustom,
+        customInstruction: updated.customInstruction,
+        bodyShortExamples: updated.bodyShortExamples,
+        bodyMediumExamples: updated.bodyMediumExamples,
+        bodyLongExamples: updated.bodyLongExamples,
+      }),
+    );
   },
 );
 
@@ -252,16 +304,50 @@ router.delete(
       res.status(400).json({ error: "invalid lectureId" });
       return;
     }
-    const [updated] = await db
-      .update(lecturesTable)
-      .set({ bodyCustom: null, customInstruction: null })
-      .where(eq(lecturesTable.id, lectureId))
-      .returning();
-    if (!updated) {
+    const [lecture] = await db
+      .select()
+      .from(lecturesTable)
+      .where(eq(lecturesTable.id, lectureId));
+    if (!lecture) {
       res.status(404).json({ error: "lecture not found" });
       return;
     }
-    res.json(GetLectureResponse.parse(updated));
+    const userId = res.locals.userId as number;
+    const [existing] = await db
+      .select()
+      .from(userLectureVariantsTable)
+      .where(
+        and(
+          eq(userLectureVariantsTable.userId, userId),
+          eq(userLectureVariantsTable.lectureId, lectureId),
+        ),
+      );
+    const [updated] = await db
+      .insert(userLectureVariantsTable)
+      .values({
+        userId,
+        lectureId,
+        bodyCustom: null,
+        customInstruction: null,
+        bodyShortExamples: existing?.bodyShortExamples ?? null,
+        bodyMediumExamples: existing?.bodyMediumExamples ?? null,
+        bodyLongExamples: existing?.bodyLongExamples ?? null,
+      })
+      .onConflictDoUpdate({
+        target: [userLectureVariantsTable.userId, userLectureVariantsTable.lectureId],
+        set: { bodyCustom: null, customInstruction: null },
+      })
+      .returning();
+    res.json(
+      GetLectureResponse.parse({
+        ...lecture,
+        bodyCustom: updated.bodyCustom,
+        customInstruction: updated.customInstruction,
+        bodyShortExamples: updated.bodyShortExamples,
+        bodyMediumExamples: updated.bodyMediumExamples,
+        bodyLongExamples: updated.bodyLongExamples,
+      }),
+    );
   },
 );
 
@@ -282,6 +368,7 @@ router.post(
       return;
     }
     const level = parsed.data.level;
+    const userId = res.locals.userId as number;
 
     const [lecture] = await db
       .select()
@@ -291,6 +378,15 @@ router.post(
       res.status(404).json({ error: "lecture not found" });
       return;
     }
+    const [variant] = await db
+      .select()
+      .from(userLectureVariantsTable)
+      .where(
+        and(
+          eq(userLectureVariantsTable.userId, userId),
+          eq(userLectureVariantsTable.lectureId, lectureId),
+        ),
+      );
 
     const examplesColumn =
       level === "long"
@@ -300,8 +396,17 @@ router.post(
           : "bodyShortExamples";
 
     // Already generated for this length — return as-is so toggling is instant.
-    if (lecture[examplesColumn] && lecture[examplesColumn]!.trim().length > 0) {
-      res.json(GetLectureResponse.parse(lecture));
+    if (variant?.[examplesColumn] && variant[examplesColumn]!.trim().length > 0) {
+      res.json(
+        GetLectureResponse.parse({
+          ...lecture,
+          bodyCustom: variant.bodyCustom,
+          customInstruction: variant.customInstruction,
+          bodyShortExamples: variant.bodyShortExamples,
+          bodyMediumExamples: variant.bodyMediumExamples,
+          bodyLongExamples: variant.bodyLongExamples,
+        }),
+      );
       return;
     }
 
@@ -345,11 +450,23 @@ router.post(
     }
 
     const [updated] = await db
-      .update(lecturesTable)
-      .set({ [examplesColumn]: augmented })
-      .where(eq(lecturesTable.id, lectureId))
+      .insert(userLectureVariantsTable)
+      .values({ userId, lectureId, [examplesColumn]: augmented })
+      .onConflictDoUpdate({
+        target: [userLectureVariantsTable.userId, userLectureVariantsTable.lectureId],
+        set: { [examplesColumn]: augmented },
+      })
       .returning();
-    res.json(GetLectureResponse.parse(updated));
+    res.json(
+      GetLectureResponse.parse({
+        ...lecture,
+        bodyCustom: updated.bodyCustom,
+        customInstruction: updated.customInstruction,
+        bodyShortExamples: updated.bodyShortExamples,
+        bodyMediumExamples: updated.bodyMediumExamples,
+        bodyLongExamples: updated.bodyLongExamples,
+      }),
+    );
   },
 );
 

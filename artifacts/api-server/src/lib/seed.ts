@@ -688,6 +688,20 @@ export async function seedIfEmpty(): Promise<void> {
     const existing = await tx.execute(sql`select count(*)::int as n from topics`);
     const row = (existing.rows[0] ?? {}) as { n?: number };
     if ((row.n ?? 0) > 0) {
+      const progress = await tx.execute(sql`
+        select (
+          exists(select 1 from attempts)
+          or exists(select 1 from practice_sessions)
+          or exists(select 1 from diagnostic_attempts)
+          or exists(select 1 from user_lecture_variants)
+        ) as has_progress
+      `);
+      if (progress.rows[0]?.has_progress) {
+        throw new Error(
+          "Refusing to replace course content: saved learner work exists. " +
+          "Migrate curriculum in place so progress is not deleted.",
+        );
+      }
       logger.warn(
         "Seed: stale course content detected — replacing with the Basic Restaurant Analytics curriculum",
       );

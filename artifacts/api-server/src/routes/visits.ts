@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { storage } from "../lib/storage";
+import { requireLearner } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -13,7 +14,7 @@ router.post("/visits", async (_req, res): Promise<void> => {
   }
 });
 
-router.get("/admin/visits", async (_req, res): Promise<void> => {
+router.get("/admin/visits", requireLearner, async (_req, res): Promise<void> => {
   try {
     const now = Date.now();
     const dayAgo = new Date(now - 24 * 60 * 60 * 1000);

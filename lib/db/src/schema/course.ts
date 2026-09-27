@@ -6,7 +6,11 @@ import {
   boolean,
   timestamp,
   jsonb,
+  json,
+  varchar,
+  index,
   doublePrecision,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // Key/value bookkeeping for the seeder. Stores the content version of the
@@ -76,6 +80,8 @@ export const problemsTable = pgTable("problems", {
 
 export const attemptsTable = pgTable("attempts", {
   id: serial("id").primaryKey(),
+  // Legacy attempts predate accounts and remain unclaimed, not visible to new learners.
+  userId: integer("user_id").references(() => usersTable.id),
   assignmentId: integer("assignment_id")
     .notNull()
     .references(() => assignmentsTable.id, { onDelete: "cascade" }),
@@ -112,6 +118,7 @@ export const answersTable = pgTable("answers", {
 
 export const practiceSessionsTable = pgTable("practice_sessions", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => usersTable.id),
   weekNumber: integer("week_number"),
   topicId: integer("topic_id"),
   // When set, this session is an infinite practice version of a specific graded
@@ -205,6 +212,7 @@ export const diagnosticItemsTable = pgTable("diagnostic_items", {
 
 export const diagnosticAttemptsTable = pgTable("diagnostic_attempts", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => usersTable.id),
   assessmentId: integer("assessment_id")
     .notNull()
     .references(() => diagnosticAssessmentsTable.id, { onDelete: "cascade" }),
@@ -245,6 +253,36 @@ export const usersTable = pgTable("users", {
   displayName: text("display_name"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const userSessionsTable = pgTable(
+  "user_sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: json("sess").notNull(),
+    expire: timestamp("expire", { precision: 6 }).notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Per-learner edits belong here; the base lecture and published course remain shared.
+export const userLectureVariantsTable = pgTable(
+  "user_lecture_variants",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
+    lectureId: integer("lecture_id")
+      .notNull()
+      .references(() => lecturesTable.id, { onDelete: "cascade" }),
+    bodyCustom: text("body_custom"),
+    customInstruction: text("custom_instruction"),
+    bodyShortExamples: text("body_short_examples"),
+    bodyMediumExamples: text("body_medium_examples"),
+    bodyLongExamples: text("body_long_examples"),
+  },
+  (table) => [uniqueIndex("user_lecture_variants_owner_lecture").on(table.userId, table.lectureId)],
+);
 
 export const userVisitsTable = pgTable("user_visits", {
   id: serial("id").primaryKey(),

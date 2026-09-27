@@ -4,6 +4,7 @@ import { db, problemsTable } from "@workspace/db";
 import { RunGraderLabResponse } from "@workspace/api-zod";
 import { gradeAnswer } from "../lib/grading";
 import { chatJson } from "../lib/ai";
+import { requireCourseAdmin } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -35,7 +36,7 @@ const GENERATION_SYSTEM = [
   'Output strict JSON: {"cases": [{"label": string, "kind": string, "expectedCorrect": boolean, "answer": string}]}.',
 ].join("\n");
 
-router.post("/admin/grader-lab", async (req, res): Promise<void> => {
+router.post("/admin/grader-lab", requireCourseAdmin, async (req, res): Promise<void> => {
   const body = (req.body ?? {}) as {
     problemId?: number | null;
     prompt?: string | null;

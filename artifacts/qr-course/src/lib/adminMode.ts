@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCurrentUser } from "./auth";
 
 const KEY = "ethics-admin-mode";
 const EVENT = "admin-mode-change";
@@ -21,6 +22,7 @@ export function setAdminMode(on: boolean): void {
 }
 
 export function useAdminMode(): [boolean, (on: boolean) => void] {
+  const { data: user } = useCurrentUser();
   const [on, setOn] = useState<boolean>(isAdminMode);
   useEffect(() => {
     const handler = () => setOn(isAdminMode());
@@ -31,5 +33,5 @@ export function useAdminMode(): [boolean, (on: boolean) => void] {
       window.removeEventListener("storage", handler);
     };
   }, []);
-  return [on, setAdminMode];
+  return [on && Boolean(user?.isAdmin), setAdminMode];
 }

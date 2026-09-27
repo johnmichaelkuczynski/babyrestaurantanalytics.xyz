@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import {
   db,
   assignmentsTable,
@@ -32,6 +32,7 @@ function parseIdParam(raw: unknown): number {
 router.post(
   "/assignments/:assignmentId/practice",
   async (req, res): Promise<void> => {
+    const userId = res.locals.userId;
     const assignmentId = parseIdParam(req.params.assignmentId);
     if (!Number.isFinite(assignmentId)) {
       res.status(400).json({ error: "invalid assignmentId" });
@@ -131,6 +132,7 @@ router.post(
     const [session] = await db
       .insert(practiceSessionsTable)
       .values({
+        userId,
         weekNumber: assignment.weekNumber,
         topicId: null,
         assignmentId: assignment.id,
@@ -187,6 +189,7 @@ router.post(
 router.post(
   "/practice/assignment-sessions/:sessionId/grade",
   async (req, res): Promise<void> => {
+    const userId = res.locals.userId;
     const sessionId = parseIdParam(req.params.sessionId);
     if (!Number.isFinite(sessionId)) {
       res.status(400).json({ error: "invalid sessionId" });
@@ -201,7 +204,12 @@ router.post(
     const [session] = await db
       .select()
       .from(practiceSessionsTable)
-      .where(eq(practiceSessionsTable.id, sessionId));
+      .where(
+        and(
+          eq(practiceSessionsTable.id, sessionId),
+          eq(practiceSessionsTable.userId, userId),
+        ),
+      );
     if (!session) {
       res.status(404).json({ error: "session not found" });
       return;

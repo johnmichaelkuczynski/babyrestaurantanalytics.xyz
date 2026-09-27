@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import {
   db,
   topicsTable,
@@ -12,10 +12,12 @@ import {
   practiceProblemsTable,
   practiceAttemptsTable,
   diagnosticAttemptsTable,
+  userLectureVariantsTable,
 } from "@workspace/db";
 import { chatText, chatJson, FAST_MODEL } from "../lib/ai";
 import { detect, gptzeroAiScore } from "../lib/detection";
 import { gradeAnswer } from "../lib/grading";
+import { requireCourseAdmin } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -153,6 +155,7 @@ function syntheticTrace(text: string, durationMs = 12_000) {
 }
 
 router.post("/diagnostics/synthetic-run", async (_req, res) => {
+  const userId = res.locals.userId as number;
   const steps: Step[] = [];
   res.setTimeout(10 * 60 * 1000);
 
@@ -214,14 +217,19 @@ router.post("/diagnostics/synthetic-run", async (_req, res) => {
           const [existing] = await db
             .select()
             .from(attemptsTable)
-            .where(eq(attemptsTable.assignmentId, a.id));
+            .where(
+              and(
+                eq(attemptsTable.assignmentId, a.id),
+                eq(attemptsTable.userId, userId),
+              ),
+            );
           let attemptId: number;
           if (existing && existing.status === "in_progress") {
             attemptId = existing.id;
           } else {
             const [created] = await db
               .insert(attemptsTable)
-              .values({ assignmentId: a.id, status: "in_progress" })
+              .values({ assignmentId: a.id, userId, status: "in_progress" })
               .returning();
             if (!created) throw new Error("could not start attempt");
             attemptId = created.id;
@@ -293,7 +301,12 @@ router.post("/diagnostics/synthetic-run", async (_req, res) => {
               submittedAt: new Date(),
               scorePercent: pct,
             })
-            .where(eq(attemptsTable.id, attemptId));
+            .where(
+              and(
+                eq(attemptsTable.id, attemptId),
+                eq(attemptsTable.userId, userId),
+              ),
+            );
           return `submitted ${problems.length} answers · score ${pct.toFixed(0)}%`;
         },
       ),
@@ -307,6 +320,7 @@ router.post("/diagnostics/synthetic-run", async (_req, res) => {
       const [s] = await db
         .insert(practiceSessionsTable)
         .values({
+          userId,
           weekNumber: null,
           topicId: null,
           tutorEnabled: true,
@@ -401,10 +415,19 @@ router.post("/diagnostics/synthetic-run", async (_req, res) => {
       const submitted = await db
         .select()
         .from(attemptsTable)
-        .where(eq(attemptsTable.status, "submitted"));
-      const practice = await db.select().from(practiceAttemptsTable);
+        .where(
+          and(
+            eq(attemptsTable.status, "submitted"),
+            eq(attemptsTable.userId, userId),
+          ),
+        );
+      const practice = await db.execute(
+        sql`select count(*)::int as n from practice_attempts pa inner join practice_sessions ps on ps.id = pa.session_id where ps.user_id = ${userId}`,
+      );
+      const practiceCount =
+        (practice.rows[0] as { n?: number } | undefined)?.n ?? 0;
       const t = await db.select().from(topicsTable);
-      return `${submitted.length} submitted attempts · ${practice.length} practice attempts · ${t.length} topics`;
+      return `${submitted.length} submitted attempts · ${practiceCount} practice attempts · ${t.length} topics`;
     }),
   );
 
@@ -428,7 +451,7 @@ router.post("/diagnostics/synthetic-run", async (_req, res) => {
 // checks that the seeded model answer is actually a legitimate, correct answer
 // to its prompt. Catches bad/ambiguous keys before a student is ever graded
 // against them.
-router.post("/diagnostics/quality-control", async (_req, res) => {
+router.post("/diagnostics/quality-control", requireCourseAdmin, async (_req, res) => {
   const steps: Step[] = [];
   res.setTimeout(10 * 60 * 1000);
 
@@ -642,7 +665,7 @@ router.post("/diagnostics/quality-control", async (_req, res) => {
 });
 
 // ---------- Expand lectures: generate medium / long versions with more examples ----------
-router.post("/diagnostics/expand-lectures", async (req, res) => {
+router.post("/diagnostics/expand-lectures", requireCourseAdmin, async (req, res) => {
   const rawLevel = String(req.query.level ?? "");
   if (rawLevel !== "medium" && rawLevel !== "long") {
     res.status(400).json({ error: "level must be 'medium' or 'long'" });
@@ -727,17 +750,21 @@ router.post("/diagnostics/expand-lectures", async (req, res) => {
   res.json({ ok: failed === 0, level, updated, failed, total: lectures.length });
 });
 
-// ---------- Reset: wipe all student progress, keep course content ----------
+// ---------- Reset: wipe this learner's progress and lecture edits, keep course content ----------
 router.post("/diagnostics/reset", async (_req, res) => {
-  // Delete in dependency order. Course content (topics, lectures, assignments,
-  // problems) is preserved; only student progress / generated practice is wiped.
-  await db.delete(practiceAttemptsTable);
-  await db.delete(practiceProblemsTable);
-  await db.delete(practiceSessionsTable);
-  await db.delete(answersTable);
-  await db.delete(attemptsTable);
-  // Diagnostic attempts are student progress; seeded assessments/items are kept.
-  await db.delete(diagnosticAttemptsTable);
+  const userId = res.locals.userId as number;
+  // Deleting only this user's roots relies on their FK cascades for child
+  // answers, generated practice content, diagnostic responses, and items.
+  await db
+    .delete(practiceSessionsTable)
+    .where(eq(practiceSessionsTable.userId, userId));
+  await db.delete(attemptsTable).where(eq(attemptsTable.userId, userId));
+  await db
+    .delete(diagnosticAttemptsTable)
+    .where(eq(diagnosticAttemptsTable.userId, userId));
+  await db
+    .delete(userLectureVariantsTable)
+    .where(eq(userLectureVariantsTable.userId, userId));
   res.json({ ok: true, resetAt: new Date().toISOString() });
 });
 
