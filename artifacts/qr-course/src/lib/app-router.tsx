@@ -43,20 +43,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
   if (isError) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          Sign-in status could not be checked: {(error as Error).message}
-        </p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-secondary"
-        >
-          Try again
-        </button>
-      </div>
-    );
+    return <SignInPanel returnTo={returnTo} statusError={(error as Error).message} onRetry={() => void refetch()} />;
   }
   return user ? <>{children}</> : <SignInPanel returnTo={returnTo} />;
 }

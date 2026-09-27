@@ -4,7 +4,15 @@ import { ArrowRight, Search } from "lucide-react";
 import { useCurrentUser, safeReturnTo } from "@/lib/auth";
 import { CONTACT_EMAIL, ZHI_LOGO_URL, ZHI_WEBSITE_URL } from "@/lib/zhi-brand";
 
-export function SignInPanel({ returnTo = "/dashboard" }: { returnTo?: string }) {
+export function SignInPanel({
+  returnTo = "/dashboard",
+  statusError,
+  onRetry,
+}: {
+  returnTo?: string;
+  statusError?: string;
+  onRetry?: () => void;
+}) {
   const destination = safeReturnTo(returnTo);
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col">
@@ -34,6 +42,16 @@ export function SignInPanel({ returnTo = "/dashboard" }: { returnTo?: string }) 
             Your course is ready when you are. Sign in with Google to continue to your lessons
             and saved progress.
           </p>
+          {statusError && (
+            <div role="alert" className="mt-5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-sm text-destructive">
+              Sign-in service could not be checked: {statusError}{" "}
+              {onRetry && (
+                <button type="button" onClick={onRetry} className="font-medium underline underline-offset-2">
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
           <a
             href={`/api/auth/google?returnTo=${encodeURIComponent(destination)}`}
             className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -76,14 +94,7 @@ export default function SignIn() {
     return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">Checking your sign-in status…</div>;
   }
   if (isError) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-sm text-muted-foreground">Sign-in status could not be checked: {(error as Error).message}</p>
-        <button type="button" onClick={() => void refetch()} className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">
-          Try again
-        </button>
-      </div>
-    );
+    return <SignInPanel returnTo={returnTo} statusError={(error as Error).message} onRetry={() => void refetch()} />;
   }
 
   return <SignInPanel returnTo={returnTo} />;

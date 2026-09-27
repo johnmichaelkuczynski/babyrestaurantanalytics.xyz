@@ -81,11 +81,14 @@ export function setupAuth(app: Express): void {
     secret,
     resave: false,
     saveUninitialized: false,
+    // Keep a first-party session across browser restarts, and extend its
+    // lifetime whenever the learner returns to the course.
+    rolling: true,
     cookie: {
       httpOnly: true,
       secure: "auto",
       sameSite: "lax",
-      maxAge: 30 * 24 * 60 * 60 * 1000,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
     },
   }));
   app.use(passport.initialize());
